@@ -9,8 +9,9 @@ import UIKit
 
 protocol SearchPresentationLogic {
     func presentLoading()
-    func presentSearchResults(apps: [SoftwareApp], searchString: String)
+    func presentSearchResults(apps: [SoftwareAppDTO], searchString: String)
     func presentImage(url: URL, image: UIImage?)
+    func presentFavorite(trackId: Int, isFavorite: Bool)
     func presentError(_ error: NetworkError)
 }
 
@@ -22,7 +23,7 @@ final class SearchPresenter: SearchPresentationLogic {
         viewController?.displayLoading()
     }
 
-    func presentSearchResults(apps: [SoftwareApp], searchString: String) {
+    func presentSearchResults(apps: [SoftwareAppDTO], searchString: String) {
         var emptyMessage: String?
         if apps.isEmpty {
             emptyMessage = searchString.isEmpty ? "Arama yapın." : "Sonuç bulunmadı."
@@ -33,6 +34,10 @@ final class SearchPresenter: SearchPresentationLogic {
 
     func presentImage(url: URL, image: UIImage?) {
         viewController?.displayImage(url: url, image: image)
+    }
+
+    func presentFavorite(trackId: Int, isFavorite: Bool) {
+        viewController?.displayFavorite(trackId: trackId, isFavorite: isFavorite)
     }
 
     func presentError(_ error: NetworkError) {

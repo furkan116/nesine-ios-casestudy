@@ -87,3 +87,4 @@ final class ImageDownloader: ImageDownloaderProtocol {
         return UIImage(cgImage: cgImage)
     }
 }
+

@@ -11,11 +11,17 @@ protocol SearchBusinessLogic {
     func search(searchString: String)
     func loadImage(url: URL)
     func selectImage(section: Int, index: Int)
+    func favoritePressed(trackId: Int)
 }
 
 protocol SearchDataStore {
     var selectedImageURLs: [URL] { get }
     var selectedImageIndex: Int { get }
+}
+
+struct SoftwareAppDTO {
+    var app: SoftwareApp
+    var isFavorite: Bool
 }
 
 final class SearchInteractor: SearchBusinessLogic, SearchDataStore {
@@ -32,7 +38,7 @@ final class SearchInteractor: SearchBusinessLogic, SearchDataStore {
     private var debounceWorkItem: DispatchWorkItem?
     private var currentSearchString = ""
     private var pendingURLs = Set<URL>()
-    private var apps: [SoftwareApp] = []
+    private var apps: [SoftwareAppDTO] = []
 
     init(
         worker: SearchWorkerProtocol,
@@ -72,7 +78,7 @@ final class SearchInteractor: SearchBusinessLogic, SearchDataStore {
 
     func selectImage(section: Int, index: Int) {
         guard apps.indices.contains(section) else { return }
-        selectedImageURLs = apps[section].screenshotURLs
+        selectedImageURLs = apps[section].app.screenshotURLs
         selectedImageIndex = index
     }
 
@@ -93,8 +99,10 @@ final class SearchInteractor: SearchBusinessLogic, SearchDataStore {
 
         switch result {
         case .success(let apps):
-            self.apps = apps
-            presenter?.presentSearchResults(apps: apps, searchString: searchString)
+            self.apps = apps.map({ app in
+                return SoftwareAppDTO(app: app, isFavorite: FavoriteStorage.shared.favoriApps.contains(app.trackId ?? -1))
+            })
+            presenter?.presentSearchResults(apps: self.apps, searchString: searchString)
             downloadAllImages(of: apps)
         case .failure(let error):
             currentSearchString = ""
@@ -122,5 +130,10 @@ final class SearchInteractor: SearchBusinessLogic, SearchDataStore {
         pendingURLs.removeAll()
         apps.removeAll()
         currentSearchString = ""
+    }
+
+    func favoritePressed(trackId: Int) {
+        FavoriteStorage.shared.favoritePressed(trackId: trackId)
+        presenter?.presentFavorite(trackId: trackId, isFavorite: FavoriteStorage.shared.favoriApps.contains(trackId))
     }
 }

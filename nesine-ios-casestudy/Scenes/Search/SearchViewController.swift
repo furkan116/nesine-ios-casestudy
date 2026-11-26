@@ -10,8 +10,9 @@ import SnapKit
 
 protocol SearchDisplayLogic: AnyObject {
     func displayLoading()
-    func displaySearchResults(apps: [SoftwareApp], emptyMessage: String?)
+    func displaySearchResults(apps: [SoftwareAppDTO], emptyMessage: String?)
     func displayImage(url: URL, image: UIImage?)
+    func displayFavorite(trackId: Int, isFavorite: Bool)
     func displayError(message: String)
 }
 
@@ -20,7 +21,7 @@ final class SearchViewController: UIViewController {
     var interactor: SearchBusinessLogic?
     var router: (SearchRoutingLogic & SearchDataPassing)?
 
-    private var apps: [SoftwareApp] = []
+    private var apps: [SoftwareAppDTO] = []
 
     private let searchController = UISearchController(searchResultsController: nil)
     private let loadingIndicator = UIActivityIndicatorView(style: .medium)
@@ -166,7 +167,7 @@ extension SearchViewController: UICollectionViewDataSource {
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        apps[section].screenshotURLs.count
+        apps[section].app.screenshotURLs.count
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
@@ -177,7 +178,7 @@ extension SearchViewController: UICollectionViewDataSource {
             return UICollectionViewCell()
         }
 
-        cell.configure(with: apps[indexPath.section].screenshotURLs[indexPath.item])
+        cell.configure(with: apps[indexPath.section].app.screenshotURLs[indexPath.item])
         return cell
     }
 
@@ -194,8 +195,20 @@ extension SearchViewController: UICollectionViewDataSource {
             return UICollectionReusableView()
         }
 
-        header.configure(title: apps[indexPath.section].trackName ?? "")
+        let app = apps[indexPath.section]
+        header.configure(with: SectionHeaderModel(
+            id: app.app.trackId,
+            title: app.app.trackName ?? "",
+            isFavorite: app.isFavorite,
+            delegate: self
+        ))
         return header
+    }
+}
+
+extension SearchViewController: SectionHeaderViewDelegate {
+    func favoritePressed(trackId: Int) {
+        interactor?.favoritePressed(trackId: trackId)
     }
 }
 
@@ -216,7 +229,7 @@ extension SearchViewController: SearchDisplayLogic {
         setLoading(true)
     }
 
-    func displaySearchResults(apps: [SoftwareApp], emptyMessage: String?) {
+    func displaySearchResults(apps: [SoftwareAppDTO], emptyMessage: String?) {
         setLoading(false)
         self.apps = apps
         emptyLabel.text = emptyMessage
@@ -229,6 +242,22 @@ extension SearchViewController: SearchDisplayLogic {
             .compactMap { $0 as? ScreenshotCell }
             .filter { $0.imageURL == url }
             .forEach { $0.setImage(image) }
+    }
+
+    func displayFavorite(trackId: Int, isFavorite: Bool) {
+        guard let index = apps.firstIndex(where: { $0.app.trackId == trackId }) else { return }
+        apps[index].isFavorite = isFavorite
+
+        let header = collectionView.supplementaryView(
+            forElementKind: UICollectionView.elementKindSectionHeader,
+            at: IndexPath(item: 0, section: index)
+        ) as? SectionHeaderView
+        header?.configure(with: SectionHeaderModel(
+            id: trackId,
+            title: apps[index].app.trackName ?? "",
+            isFavorite: isFavorite,
+            delegate: self
+        ))
     }
 
     func displayError(message: String) {

@@ -10,7 +10,7 @@ import UIKit
 
 final class SearchPresenterSpy: SearchPresentationLogic {
 
-    var presentedApps: [[SoftwareApp]] = []
+    var presentedApps: [[SoftwareAppDTO]] = []
     var presentedSearchStrings: [String] = []
     var presentedErrors: [NetworkError] = []
     var onPresentSearchResults: (() -> Void)?
@@ -18,13 +18,15 @@ final class SearchPresenterSpy: SearchPresentationLogic {
 
     func presentLoading() {}
 
-    func presentSearchResults(apps: [SoftwareApp], searchString: String) {
+    func presentSearchResults(apps: [SoftwareAppDTO], searchString: String) {
         presentedApps.append(apps)
         presentedSearchStrings.append(searchString)
         onPresentSearchResults?()
     }
 
     func presentImage(url: URL, image: UIImage?) {}
+
+    func presentFavorite(trackId: Int, isFavorite: Bool) {}
 
     func presentError(_ error: NetworkError) {
         presentedErrors.append(error)
